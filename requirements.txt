@@ -1,8 +1,22 @@
-# ANPR Phase 1: Vehicle Detection and Enhancement Dependencies
-streamlit>=1.30.0
-ultralytics>=8.0.0
-opencv-python-headless>=4.8.0
-numpy>=1.23.0
-Pillow>=9.5.0
+# Automatic Number Plate Recognition (ANPR) Dependencies
+
+# --- Core Deep Learning & Computer Vision ---
 torch>=2.0.0
 torchvision>=0.15.0
+ultralytics>=8.0.0
+opencv-python>=4.8.0
+numpy<2.0.0,>=1.24.0
+Pillow>=9.5.0
+
+# --- Web Application Dashboard ---
+streamlit>=1.30.0
+
+# --- Phase 3: Super-Resolution (SRGAN / Real-ESRGAN) ---
+spandrel>=0.3.0
+
+# --- Phase 3: Optical Character Recognition (OCR) ---
+easyocr>=1.7.0
+
+# --- Notebooks, Evaluation & Visualization ---
+matplotlib>=3.7.0
+scikit-learn>=1.2.0
