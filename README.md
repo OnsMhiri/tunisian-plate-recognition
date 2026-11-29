@@ -1,12 +1,11 @@
-# Automatic Number Plate Recognition (ANPR) — Phase 1: Vehicle Detection & Crop Enhancement
+# Automatic Number Plate Recognition (ANPR) — Tunisian License Plates
 
 ## 1. Project Overview
 
-This repository implements **Phase 1** of the Automatic Number Plate Recognition (ANPR) system: **Vehicle Detection & Adaptive Crop Enhancement**.
-
-In a real-world ANPR pipeline, directly attempting to detect tiny license plates on high-resolution full scenes produces excessive false positives and suffers from resolution bottlenecks. Phase 1 isolates vehicles first, filters out unreadable distant vehicles, and applies resolution-adapted image enhancement to prepare the vehicle crops for downstream license plate localization (Phase 2) and character recognition (Phase 3).
-
-All detection parameters, cropping geometry, and enhancement algorithms in this project are strictly preserved from the scientifically benchmarked reference notebook: [`notebooks/anpr_phase1_detection_clean.ipynb`](notebooks/anpr_phase1_detection_clean.ipynb).
+This repository implements the complete end-to-end Automatic Number Plate Recognition (ANPR) system for Tunisian license plates:
+1. **Phase 1 — Vehicle Detection & Adaptive Preprocessing**: Isolates vehicles using YOLOv8s and applies resolution-adapted contrast enhancement.
+2. **Phase 2 — License Plate Detection**: Localizes license plates within vehicle patches using specialized YOLO detection with fallback heuristics.
+3. **Phase 3 — Super-Resolution Enhancement & OCR**: Restores degraded plate crops using Deep Super-Resolution (Real-ESRGAN / SRGAN / RDCAE / NAFNet) and extracts registration numbers with EasyOCR adhering to the official Tunisian format `[Série] تونس [Numéro]` (e.g. `126 تونس 8991`).
 
 ---
 
@@ -16,24 +15,36 @@ All detection parameters, cropping geometry, and enhancement algorithms in this 
 ANPR-Project/
 │
 ├── notebooks/
-│   └── anpr_phase1_detection_clean.ipynb   # Reference Jupyter notebook (unchanged)
+│   ├── anpr_phase1_detection_clean.ipynb         # Phase 1: Reference YOLOv8s vehicle detection
+│   ├── anpr_phase2_lp_detection.ipynb            # Phase 2: License plate detection
+│   ├── anpr_phase3_lp_enhancement_SRGAN_v2.ipynb # Phase 3: Real-ESRGAN & SRGAN plate enhancement
+│   ├── autoencoderplatesv3-1RDCAE.ipynb          # RDCAE Autoencoder (Medium degradation)
+│   ├── autoencoderplatesv3-2RDCAE.ipynb          # RDCAE Autoencoder (Hard degradation)
+│   └── autoencoderplatesv3-3RDCAEvsNAFNet.ipynb  # Benchmark: RDCAE vs Pretrained NAFNet SOTA
 │
 ├── src/
-│   ├── __init__.py                         # Root package initialization
-│   └── vehicle_detection/
-│       ├── __init__.py                     # Clean package exports
-│       ├── config.py                       # Centralized parameters & thresholds
-│       ├── detector.py                     # VehicleDetector class (YOLOv8s)
-│       ├── cropping.py                     # crop_detected_vehicles function
-│       └── enhancement.py                  # Adaptive enhance_vehicle_crop function
+│   ├── vehicle_detection/                        # Phase 1 Package
+│   │   ├── config.py                             # YOLOv8s parameters & thresholds
+│   │   ├── detector.py                           # VehicleDetector class
+│   │   ├── cropping.py                           # crop_detected_vehicles
+│   │   └── enhancement.py                        # Adaptive vehicle enhancement
+│   │
+│   ├── plate_detection/                          # Phase 2 Package
+│   │   ├── config.py                             # Plate detector parameters
+│   │   └── detector.py                           # PlateDetector class with smart cropping
+│   │
+│   └── plate_enhancement/                        # Phase 3 Package
+│       ├── config.py                             # Real-ESRGAN & SRGAN config
+│       ├── models.py                             # Pure PyTorch RRDBNet architecture
+│       ├── enhancer.py                           # PlateEnhancer (Real-ESRGAN, CLAHE, Bicubic)
+│       └── ocr.py                                # PlateOCR & Tunisian plate validation
 │
 ├── app/
-│   └── streamlit_app.py                    # Streamlit web dashboard (#7C3AED theme)
+│   └── streamlit_app.py                          # Full-featured Streamlit ANPR dashboard
 │
-├── outputs/                                # Export directory for batch crops & metrics
-├── .gitignore                              # Git exclusion rules (ignores *.pt weights)
-├── requirements.txt                        # Core Python dependencies
-└── README.md                               # Project documentation
+├── outputs/                                      # Export directory for batch crops & metrics
+├── requirements.txt                              # Core Python dependencies
+└── README.md                                     # Project documentation
 ```
 
 ---

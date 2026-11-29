@@ -5,6 +5,7 @@
 *.onnx
 *.engine
 *.tflite
+*.pth
 
 # Output directories & caches
 outputs/
