@@ -83,3 +83,62 @@ class RRDBNet(nn.Module):
         feat = self.lrelu(self.conv_up2(F.interpolate(feat, scale_factor=2, mode="nearest")))
         out = self.conv_last(self.lrelu(self.conv_hr(feat)))
         return out
+
+
+class CRNN(nn.Module):
+    """
+    Convolutional Recurrent Neural Network (CRNN) for license plate text recognition.
+    Combines standard CNN feature extraction with Bidirectional LSTM sequence modeling
+    and CTC decoding.
+    """
+
+    def __init__(self, num_classes: int, hidden_size: int = 128):
+        super().__init__()
+
+        self.cnn = nn.Sequential(
+            nn.Conv2d(1, 64, 3, padding=1),
+            nn.ReLU(inplace=True),
+            nn.MaxPool2d(2, 2),
+
+            nn.Conv2d(64, 128, 3, padding=1),
+            nn.BatchNorm2d(128),
+            nn.ReLU(inplace=True),
+            nn.MaxPool2d(2, 2),
+
+            nn.Conv2d(128, 256, 3, padding=1),
+            nn.BatchNorm2d(256),
+            nn.ReLU(inplace=True),
+
+            nn.Conv2d(256, 256, 3, padding=1),
+            nn.ReLU(inplace=True),
+            nn.MaxPool2d((2, 1), (2, 1)),
+
+            nn.Conv2d(256, 512, 3, padding=1),
+            nn.BatchNorm2d(512),
+            nn.ReLU(inplace=True),
+
+            nn.AdaptiveAvgPool2d((1, None)),
+        )
+
+        self.rnn = nn.LSTM(
+            input_size=512,
+            hidden_size=hidden_size,
+            num_layers=2,
+            bidirectional=True,
+            batch_first=True,
+            dropout=0.2,
+        )
+
+        self.classifier = nn.Linear(hidden_size * 2, num_classes)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # x: [B, 1, H, W]
+        features = self.cnn(x)
+
+        # [B, 512, 1, T] -> [B, T, 512]
+        features = features.squeeze(2).permute(0, 2, 1)
+
+        sequence, _ = self.rnn(features)
+        logits = self.classifier(sequence)
+
+        return logits.log_softmax(2)
