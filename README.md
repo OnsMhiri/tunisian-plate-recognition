@@ -26,11 +26,12 @@ Complete end-to-end deep learning pipeline for automatic license plate recogniti
 
 ## 🎯 Overview
 
-This project implements a modular **three-stage deep learning pipeline** tailored for Tunisian license plates:
+This project implements a modular **four-stage deep learning pipeline** tailored for Tunisian license plates:
 
-1. **Stage 1 — Vehicle Detection & Adaptive Enhancement**: Detects vehicles (`car`, `motorcycle`, `bus`, `truck`) in traffic scenes using **YOLOv8s** and applies resolution-aware contrast enhancement.
-2. **Stage 2 — License Plate Detection**: Localizes and crops license plates inside each detected vehicle patch using a custom-trained **YOLOv8** plate detector.
-3. **Stage 3 — Super-Resolution & OCR Recognition**: Restores degraded or low-resolution plate crops using **Real-ESRGAN (4× RRDBNet)** / **CLAHE** and extracts the registration number using a trained **CRNN + CTC** model (with **EasyOCR** fallback), formatted to the official Tunisian standard: **`[Série] تونس [Numéro]`** (e.g., `185 تونس 8585`).
+1. **Phase 1 — Vehicle Detection**: Detects vehicles (`car`, `motorcycle`, `bus`, `truck`) in traffic scenes using **YOLOv8s** and crops the relevant regions.
+2. **Phase 2 — License Plate Detection**: Localizes and crops license plates inside each detected vehicle patch using a custom-trained **YOLOv8** plate detector.
+3. **Phase 3 — License Plate Enhancement**: Restores degraded or low-resolution plate crops using **Real-ESRGAN (4× RRDBNet)** or classical methods such as CLAHE and bicubic enlargement.
+4. **Phase 4 — OCR Recognition**: Reads the enhanced plate using a trained **CRNN + CTC** model (with **EasyOCR** fallback), then formats the result as `[Série] تونس [Numéro]` (e.g., `185 تونس 8585`).
 
 ---
 
@@ -44,7 +45,7 @@ This project implements a modular **three-stage deep learning pipeline** tailore
                                  │
                                  ▼
 ┌──────────────────────────────────────────────────────────────────────┐
-│ STAGE 1: Vehicle Detection & Adaptive Enhancement                    │
+│ STAGE 1: Vehicle Detection                                           │
 │ • Model: YOLOv8s (COCO classes: car, motorcycle, bus, truck)         │
 │ • Input Size: 640×640 | Conf Threshold: 0.25 | Min Size: 40×40 px    │
 │ • Adaptive Crop Enhancement: 3-tier Lanczos / Bilateral / LAB CLAHE  │
@@ -63,10 +64,19 @@ This project implements a modular **three-stage deep learning pipeline** tailore
                                  │
                                  ▼
 ┌──────────────────────────────────────────────────────────────────────┐
-│ STAGE 3: Super-Resolution Enhancement & OCR                          │
-│ • Enhancement: Real-ESRGAN x4 (RRDBNet), Bicubic + CLAHE, Bicubic x4 │
+│ STAGE 3: License Plate Enhancement                                   │
+│ • Real-ESRGAN x4 (RRDBNet), Bicubic + CLAHE, or Bicubic x4           │
+│ • Produces a sharper, higher-resolution plate crop                   │
+└──────────────────────────────────────────────────────────────────────┘
+                                 │
+                       [Enhanced Plate Crop]
+                                 │
+                                 ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│ STAGE 4: OCR Recognition                                             │
 │ • Primary OCR: Custom CRNN + CTC (160×32 gray, alphabet 0123456789T) │
 │ • Fallback OCR: EasyOCR (craft_mlt_25k + english_g2)                 │
+│ • Formats the result as [Série] تونس [Numéro]                        │
 └──────────────────────────────────────────────────────────────────────┘
                                  │
                                  ▼
@@ -81,19 +91,19 @@ This project implements a modular **three-stage deep learning pipeline** tailore
 ## ✨ Features
 
 ### Core Pipeline
-- **Three-stage modular architecture** (`src/vehicle_detection`, `src/plate_detection`, `src/plate_enhancement`)
-- **Tunisian Arabic plate support** — maps the CRNN `'T'` token directly to **"تونس"** and splits into `(Série, تونس, Numéro)`
-- **Dual OCR engine** — trained PyTorch **CRNN + CTC** (`crnn_ctc_best.pth`) as primary engine with **EasyOCR** automatic fallback
-- **4× Deep Super-Resolution** — **Real-ESRGAN (`RealESRGAN_x4plus.pth`)** via pure PyTorch `RRDBNet` / `spandrel`, alongside `Bicubic + CLAHE` and `Bicubic x4`
-- **Adaptive 3-tier vehicle preprocessing** — automatically selects Lanczos upscaling, bilateral denoising, and LAB CLAHE grid sizes based on crop dimensions
-- **GPU & CPU compatible** — automatic `cuda:0` detection with seamless CPU fallback
+- ✅ **Four-stage modular architecture** (`src/vehicle_detection`, `src/plate_detection`, `src/plate_enhancement`) for vehicle detection, plate detection, enhancement, and OCR
+- ✅ **Tunisian Arabic plate support** — maps the CRNN `'T'` token directly to **"تونس"** and splits into `(Série, تونس, Numéro)`
+- ✅ **Dual OCR engine** — trained PyTorch **CRNN + CTC** (`crnn_ctc_best.pth`) as the primary OCR engine with **EasyOCR** fallback
+- ✅ **4× Deep Super-Resolution** — **Real-ESRGAN (`RealESRGAN_x4plus.pth`)** via pure PyTorch `RRDBNet` / `spandrel`, alongside `Bicubic + CLAHE` and `Bicubic x4`
+- ✅ **Adaptive 3-tier vehicle preprocessing** — automatically selects Lanczos upscaling, bilateral denoising, and LAB CLAHE grid sizes based on crop dimensions
+- ✅ **GPU & CPU compatible** — automatic `cuda:0` detection with seamless CPU fallback
 
 ### Interactive Web Application (`app/streamlit_app.py`)
-- **3-column ANPR Vision dashboard** — side-by-side layout displaying Input & Stepper, Stage 1 results, and Stages 2 + 3 results without excessive scrolling
-- **Live pipeline stepper** — tracks completion of Vehicle Detection, Plate Detection, and SRGAN & OCR
-- **Interactive Settings popover** — tune YOLO vehicle confidence, minimum vehicle size, crop padding, plate confidence, and super-resolution method in real time
-- **Before/After toggles** — switch between Original and Enhanced views for both vehicles (Stage 1) and license plates (Stage 3)
-- **Official Tunisian plate badge rendering** — dark plate preview showing `[Série] تونس [Numéro]` with confidence scores and validation status
+- ✅ **3-column ANPR Vision dashboard** — side-by-side layout displaying the input and pipeline stepper, vehicle detection, and plate enhancement/OCR results
+- ✅ **Live pipeline stepper** — tracks completion of Vehicle Detection, Plate Detection, Plate Enhancement, and OCR
+- ✅ **Interactive Settings popover** — tune YOLO vehicle confidence, minimum vehicle size, crop padding, plate confidence, and super-resolution method in real time
+- ✅ **Before/After toggles** — switch between original and enhanced views for both vehicles (Stage 1) and license plates (Stage 3)
+- ✅ **Official Tunisian plate badge rendering** — displays `[Série] تونس [Numéro]` with OCR confidence and validation status
 
 ### Research & Benchmarking Notebooks
 - **Model comparisons** — PSNR & SSIM benchmarks comparing **SRGAN / Real-ESRGAN**, **RDCAE** (Residual Deep Convolutional Autoencoder), and **NAFNet**
@@ -135,7 +145,7 @@ Measured on degraded Tunisian license plate test splits (`142` plates for RDCAE/
 | **RDCAE** (`autoencoderplatesv3-1RDCAE`, Medium deg.) | `28.53` *(vs `26.29` degraded)* | `0.920` *(vs `0.879`)* | `5.83M` params |
 | **RDCAE** (`autoencoderplatesv3-2RDCAE`, Hard deg.) | `22.11` *(vs `19.55` degraded)* | `0.806` *(vs `0.654`)* | PSNR improved on `81.7%` of plates |
 
-### OCR Recognition (Stage 3)
+### OCR Recognition (Stage 4)
 Evaluated with **CRNN + CTC** (`crnn_ctc_best.pth`, alphabet `'0123456789T'`) in `notebooks/real-esrgan-with-ocr-model.ipynb`:
 
 | Input Enhancement | CRNN Mean Confidence |
@@ -167,10 +177,16 @@ Evaluated with **CRNN + CTC** (`crnn_ctc_best.pth`, alphabet `'0123456789T'`) in
 | **Confidence Threshold** | `0.25` (configurable in UI) |
 | **Crop Padding** | `8%` on each axis |
 
-### Stage 3: Super-Resolution & OCR (`src/plate_enhancement`)
+### Stage 3: License Plate Enhancement (`src/plate_enhancement`)
 | Component | Details |
 | :--- | :--- |
-| **Super-Resolution** | `RealESRGAN_x4plus.pth` (`RRDBNet`, 4× scale) / `CLAHE` / `Bicubic` |
+| **Super-Resolution** | `RealESRGAN_x4plus.pth` (`RRDBNet`, 4× scale) |
+| **Alternative Methods** | `CLAHE` and `Bicubic` |
+| **Output** | Sharper, higher-resolution plate crop |
+
+### Stage 4: OCR Recognition (`src/plate_enhancement`)
+| Component | Details |
+| :--- | :--- |
 | **Primary OCR** | `CRNN` (VGG-style CNN + 2-layer BiLSTM + CTC Loss) |
 | **CRNN Input** | `160 × 32` Grayscale, normalized `[0.0, 1.0]` |
 | **CRNN Alphabet** | `'0123456789T'` (`T` → `تونس`, `blank_idx = 0`) |
@@ -188,8 +204,8 @@ Evaluated with **CRNN + CTC** (`crnn_ctc_best.pth`, alphabet `'0123456789T'`) in
 
 ### Step 1: Clone the Repository
 ```bash
-git clone https://github.com/yourusername/tunisian-license-plate-recognition.git
-cd tunisian-license-plate-recognition
+git clone https://github.com/OnsMhiri/tunisian-plate-recognition.git
+cd tunisian-plate-recognition
 ```
 
 ### Step 2: Create Virtual Environment & Install Dependencies
@@ -215,16 +231,17 @@ pip install -r requirements.txt
 - `easyocr>=1.7.0` (Fallback OCR engine)
 
 ### Step 3: Model Weights
-Ensure the pretrained/trained weights are placed in the following paths:
+Place the required weights in `models/` as shown below:
 ```text
 ├── yolov8s.pt                       # Stage 1 vehicle detector (auto-downloaded by Ultralytics if missing)
 ├── best.pt                          # Stage 2 plate detector weights
 └── models/
-    ├── crnn_ctc_best.pth            # Stage 3 trained CRNN CTC OCR model
-    ├── RealESRGAN_x4plus.pth        # Stage 3 4× Super-Resolution weights (auto-downloaded if missing)
+    ├── crnn_ctc_best.pth            # Stage 4 CRNN CTC OCR weights
+    ├── RealESRGAN_x4plus.pth        # Stage 3 4× super-resolution weights (auto-downloaded if missing)
     └── easyocr/                     # EasyOCR fallback weights (craft_mlt_25k.pth, english_g2.pth)
 ```
 
+The YOLOv8s vehicle weights are named `yolov8s.pt` and are downloaded automatically by Ultralytics if they are not already available. Real-ESRGAN weights are also downloaded automatically by the application when missing.
 ---
 
 ## ⚡ Quick Start
@@ -238,11 +255,12 @@ Then open your browser at: **http://localhost:8501**
 ### Using the Dashboard
 1. **Upload Image**: Drag and drop or browse a traffic scene (`.jpg`, `.jpeg`, `.png`).
 2. **Configure Settings** *(optional)*: Click **Settings** in the top-right bar to adjust YOLO confidence thresholds, minimum vehicle size, padding, or the super-resolution method (`Real-ESRGAN (SRGAN x4)`, `Bicubic + CLAHE`, or `Bicubic x4`).
-3. **Start Recognition**: Click **▶ Start Recognition** to run all 3 stages.
+3. **Start Recognition**: Click **▶ Start Recognition** to run all 4 stages.
 4. **Inspect Results**:
-   - **Stage 1 (Center)**: Annotated scene + detected vehicle cards (toggle between `Original` and `Enhanced`).
-   - **Stage 2 (Top Right)**: Vehicle thumbnail paired with its cropped license plate and detection confidence.
-   - **Stage 3 (Bottom Right)**: Enhanced plate crop + formatted Tunisian plate badge (`[Série] تونس [Numéro]`) + OCR confidence.
+   - **Stage 1 (Center)**: Annotated scene and detected vehicle cards, with original/enhanced views.
+   - **Stage 2 (Top Right)**: Vehicle thumbnail paired with the detected license plate and confidence.
+   - **Stage 3 (Bottom Right)**: Enhanced plate crop.
+   - **Stage 4 (Bottom Right)**: OCR text, Tunisian plate badge (`[Série] تونس [Numéro]`), and confidence.
 
 
 ---
@@ -250,42 +268,39 @@ Then open your browser at: **http://localhost:8501**
 ## 📁 Project Structure
 
 ```text
-computerVision/
+tunisian-plate-recognition/
 ├── app/
-│   └── streamlit_app.py                            # 3-column ANPR Vision Streamlit dashboard
-│
+│   └── streamlit_app.py                            # ANPR Vision Streamlit dashboard
 ├── src/
-│   ├── vehicle_detection/                          # Phase 1: Vehicle Detection & Crop Enhancement
-│   │   ├── config.py                               # YOLOv8s settings, COCO classes, thresholds
-│   │   ├── detector.py                             # VehicleDetector class & bounding box overlays
-│   │   ├── cropping.py                             # Size filtering & padded vehicle cropping
-│   │   └── enhancement.py                          # 3-tier adaptive crop enhancement
-│   │
-│   ├── plate_detection/                            # Phase 2: License Plate Localization
-│   │   ├── config.py                               # Plate YOLO thresholds & padding
-│   │   └── detector.py                             # PlateDetector class
-│   │
-│   └── plate_enhancement/                          # Phase 3: Super-Resolution & OCR
-│       ├── config.py                               # Real-ESRGAN & CRNN checkpoint paths
-│       ├── models.py                               # Pure PyTorch RRDBNet & CRNN architectures
-│       ├── enhancer.py                             # PlateEnhancer (Real-ESRGAN, CLAHE, Bicubic)
-│       └── ocr.py                                  # PlateOCR (CRNN + CTC primary, EasyOCR fallback)
-│
-├── notebooks/                                      # Training & Benchmarking Notebooks
-│   ├── anpr_phase1_detection.ipynb
-│   ├── anpr_phase2_lp_detection_v2.ipynb
-│   ├── anpr_phase3_lp_enhancement_SRGAN_v1.ipynb
-│   ├── anpr_phase3_lp_enhancement_SRGAN_v2.ipynb
-│   └── real-esrgan-with-ocr-model.ipynb
-│
-├── models/                                         # Saved model weights (CRNN, Real-ESRGAN, EasyOCR)
-├── outputs/                                        # Generated crops & intermediate outputs
-├── best.pt                                         # Trained Stage 2 plate detection weights
-├── yolov8s.pt                                      # Stage 1 YOLOv8s weights
-├── crnn_ctc_best.pth                               # Stage 3 CRNN CTC weights
-├── demo.mp4                                        # Sample traffic video
-├── requirements.txt                                # Python dependencies
-└── README.md                                       # Project documentation
+│   ├── vehicle_detection/                          # Phase 1: vehicle detection and enhancement
+│   │   ├── config.py
+│   │   ├── detector.py
+│   │   ├── cropping.py
+│   │   └── enhancement.py
+│   ├── plate_detection/                            # Phase 2: plate localization
+│   │   ├── config.py
+│   │   └── detector.py
+│   ├── plate_enhancement/                          # Phase 3: super-resolution and OCR
+│   │   ├── config.py
+│   │   ├── models.py
+│   │   ├── enhancer.py
+│   │   └── ocr.py
+│   └── ocr_recognition/                            # Phase 4: OCR recognition
+│       ├── config.py
+│       └── models.py
+├── notebooks/
+│   ├── README.md                                   # Detailed notebook index
+│   ├── phase1_vehicule_detection/
+│   ├── phase2_lp_detection/
+│   ├── phase3_lp_enhancement/
+│   │   ├── AE/
+│   │   └── GAN/
+│   ├── phase4_ocr/
+│   └── real-esrgan-with-ocr-model.ipynb            # Standalone OCR experiment
+├── models/                                         # Model weights
+├── outputs/                                        # Generated crops and intermediate outputs
+├── requirements.txt
+└── README.md
 ```
 
 ---
@@ -313,15 +328,16 @@ Trained on a custom Tunisian license plate dataset (`train` / `val` / `test` spl
 
 ## 📓 Notebooks & Experiments
 
-| Notebook | Purpose |
+The notebooks are organized by pipeline phase. Full descriptions are available in [`notebooks/README.md`](notebooks/README.md).
+
+| Folder | Contents |
 | :--- | :--- |
-| `anpr_phase1_detection.ipynb` | Phase 1 vehicle detection benchmarks & 3-tier adaptive enhancement |
-| `anpr_phase2_lp_detection*.ipynb` | Phase 2 YOLOv8 license plate detection training & validation |
-| `anpr_phase3_lp_enhancement_SRGAN_v1.ipynb` / `v2.ipynb` | Real-ESRGAN / SRGAN super-resolution experiments for license plates |
-| `autoencoderplatesv3-1RDCAE.ipynb` / `2RDCAE.ipynb` | Residual Deep Convolutional Autoencoder (RDCAE) for medium & hard degradations |
-| `autoencoderplatesv3-3RDCAEvsNAFNet.ipynb` | PSNR & SSIM benchmark comparing RDCAE vs. NAFNet |
-| `anpr_phase3_lp_enhancement_SRGAN_RDCAE.ipynb` | Combined PSNR & SSIM comparison of SRGAN vs. RDCAE |
-| `real-esrgan-with-ocr-model.ipynb` | End-to-end CRNN CTC evaluation across Original, Bicubic, CLAHE, and Real-ESRGAN |
+| `phase1_vehicule_detection/` | Vehicle detection and crop enhancement experiments |
+| `phase2_lp_detection/` | Plate dataset preparation and YOLOv8 training/evaluation |
+| `phase3_lp_enhancement/AE/` | RDCAE and NAFNet plate enhancement experiments |
+| `phase3_lp_enhancement/GAN/` | Real-ESRGAN/SRGAN comparison and OCR experiments |
+| `phase4_ocr/` | CRNN + CTC license plate OCR training |
+| `real-esrgan-with-ocr-model.ipynb` | Standalone Real-ESRGAN and OCR experiment |
 
 ---
 
